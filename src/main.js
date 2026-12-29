@@ -785,7 +785,7 @@ class App {
       w = innerWidth,
       h = innerHeight;
     try {
-      g.resize(420, 520, 1);
+      g.resize(560, 700, 1);
       const o = [...D.offT];
       D.offT[0] = D.offT[1] = 0;
       D.cutOff = true;
@@ -799,10 +799,11 @@ class App {
       v.blinkT = 9;
       v.bk = 0;
       D.portrait = {
-        p: [r.x + Math.sin(y) * 2.75 * k, h2[1] - 0.06, r.z + Math.cos(y) * 2.75 * k],
-        l: [r.x, h2[1] - 0.245 * k, r.z],
-        fov: 24.5,
-        aper: 0.75,
+        p: [r.x + Math.sin(y) * 2.75 * k, h2[1] + .035, r.z + Math.cos(y) * 2.75 * k],
+        l: [r.x, h2[1] - .166 * k, r.z],
+        f: [...h2],
+        fov: 17.5,
+        aper: .52,
       };
       for (let i = 0; i < 3; i++) {
         v.bk = 0;

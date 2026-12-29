@@ -3,6 +3,7 @@
 | Command | What it does |
 |---|---|
 | `node tools/serve.mjs [port]` | Serves the game on this computer. |
+| `node tools/test/presentation.mjs` | Checks fighter geometry, dialogue selection and voice cue coverage. |
 | `node tools/test/saves.mjs` | Saved progress, against a stand-in account. |
 | `node tools/test/falls.mjs [falls] [seed]` | Drops boxers and checks that no body ends up in an impossible shape. |
 | `node tools/test/fights.mjs [bouts] [rounds] [seed]` | Computer against computer, to see how bouts end. |
@@ -27,9 +28,8 @@ Put the downloads in `.work/dl` (or set `LINEAL_WORK` to another folder that hol
 | `dl/mh/mpfb/` | The [MPFB 2.0.18 add-on](https://extensions.blender.org/add-ons/mpfb/), unpacked. Only its CC0 data folder is used. |
 | `dl/mh/sys/` | The [MakeHuman system assets](https://files1.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip), unpacked |
 | `dl/fonts/` | `Anton-Regular.ttf` and `BarlowCondensed-Medium.ttf`, `-SemiBold.ttf`, `-Bold.ttf` from [Google Fonts](https://github.com/google/fonts/tree/main/ofl) |
-| `dl/kokoro/` | `model.onnx` and the `voices` folder from [Kokoro 82M](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) |
 
-The recordings are fetched by `tools/sound/get.py`. The scripts need Python with numpy, scipy, Pillow, bpy, libigl, embreex, fonttools, brotli, soundfile and kokoro-onnx, plus a C compiler, ffmpeg, fluidsynth and the FluidR3 GM soundfont.
+The recordings are fetched by `tools/sound/get.py`. The scripts need Python with numpy, scipy, Pillow, bpy, libigl, embreex, fonttools, brotli, soundfile, plus a C compiler, ffmpeg, fluidsynth and the FluidR3 GM soundfont.
 
 ```bash
 tools/art/build.sh
@@ -38,3 +38,5 @@ tools/art/build.sh
 ```bash
 tools/sound/build.sh
 ```
+
+The five broadcast voices are pre-rendered. Keep `assets/snd/ring.mp3`, `assets/snd/talk.mp3` and `tools/sound/voicelines.json` together. Each cue lists the start time, duration in seconds and spoken text. The build preserves both MP3s and rebuilds the JavaScript offsets from that cue sheet. The older Kokoro scripts (`lines.py`, `voice.py` and `pack.py`) are historical and would overwrite the new recordings if run directly.

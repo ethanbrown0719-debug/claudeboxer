@@ -264,10 +264,10 @@ export class Game {
         return {
           p: new V3(T[0] + Math.sin(a) * R, 1.42, T[2] + Math.cos(a) * R),
           l: new V3(T[0], this.asp < 1 ? 1.22 : 1.3, T[2]),
-          fov: this.asp < 1 ? 44 : 34,
-          aper: 1.15,
+          fov: S.still ? (this.asp < 1 ? 44 : 34) : (this.asp < 1 ? 38 : 30),
+          aper: S.still ? 1.15 : .57,
           hand: 1,
-          focus: new V3(q[0], 1.3, q[2]),
+          focus: S.still ? new V3(q[0], 1.3, q[2]) : new V3(...v.headPos()),
         };
       });
     D.update(dt || 1e-5, q, q, this.asp);

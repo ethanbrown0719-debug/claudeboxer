@@ -37,7 +37,7 @@ export const FILES = [
   ['tex/weave.jpg', 111928],
   ['snd/bed.mp3', 335719],
   ['snd/crowd.mp3', 830425],
-  ['snd/ring.mp3', 1167837],
+  ['snd/ring.mp3', 1387628],
   ['snd/roar.mp3', 225743],
   ['snd/sfx.mp3', 642970],
   ['snd/theme.mp3', 1106382],

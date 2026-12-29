@@ -25,13 +25,19 @@ void main(){ const float R=.01172,ri=.0059; vec3 d=normalize(vL),V=normalize(vV)
   vec3 iN=normalize(vec3(-q*.45,1.)); float ik=sat(dot(iN,Lk))+.9*sat(dot(q,-Lk.xy))*sat(Lk.z+.4); vec3 sN=hq(G*d); float sa=shKey(vP,sN),sb=shFil(vP,sN);
   vec3 headUp=vec3(0,1,0); vec3 E0=uKeyC*sa*ik+uFilC*sb*sat(dot(iN,Lf))+uAmbT*.55+uAmbB+uCanvasC*.12; vec3 iris=ir/PI*E0*1.25;
   // sclera with thin veins toward the canthi
-  vec3 w=vec3(.80,.755,.72); float hx=abs(vH.x)/R; float vn=1.-abs(vnoise2(vec2(atan(d.x,d.z)*9.+vnoise(vL*900.)*1.6,d.y*46.+seed))*2.-1.); vn=pow(vn,14.)*smoothstep(.45,.95,hx); w=mix(w,vec3(.62,.10,.07),vn*(.34+uEyeP.y)); w=mix(w,vec3(.72,.40,.34),smoothstep(.62,1.,hx)*(.45+uEyeP.y)); w=mix(w,w*vec3(.92,.45,.40),uEyeP.y*.6);
+  vec3 w=vec3(.53,.49,.46); float hx=abs(vH.x)/R; float vn=1.-abs(vnoise2(vec2(atan(d.x,d.z)*9.+vnoise(vL*900.)*1.6,d.y*46.+seed))*2.-1.); vn=pow(vn,14.)*smoothstep(.45,.95,hx); w=mix(w,vec3(.62,.10,.07),vn*(.34+uEyeP.y)); w=mix(w,vec3(.72,.40,.34),smoothstep(.62,1.,hx)*(.45+uEyeP.y)); w=mix(w,w*vec3(.92,.45,.40),uEyeP.y*.6);
   vec3 dk=sat((vec3(dot(d,Lk))+vec3(.35,.22,.18))/1.3); vec3 df=sat((vec3(dot(d,Lf))+.25)/1.25); vec3 scl=w/PI*(uKeyC*sa*dk+uFilC*sb*df+uAmbT*(.35+.35*sN.y)+uAmbB+uCanvasC*(.22-.18*sN.y))*.80;
-  float lim=smoothstep(.90,1.04,r); vec3 c=mix(iris,scl,lim); c*=mix(.62,1.,smoothstep(0.,.10,abs(r-.985))*.8+.2);
+  float lim=smoothstep(.96,1.10,r); vec3 c=mix(iris,scl,lim); c*=mix(.62,1.,smoothstep(0.,.10,abs(r-.985))*.8+.2);
   // occlusion under the lids
-  float x=vH.x*vS/R,ph=atan(vH.y,vH.z); float up=.30-.26*x*x-(vS>0.?uBlink.x:uBlink.y)*.72,lo=-.545+.16*x*x; float ao=smoothstep(-.02,.40,up-ph)*mix(.55,1.,smoothstep(-.03,.16,ph-lo))*smoothstep(1.02,.70,abs(x)); c*=mix(vec3(.16,.085,.07),vec3(1),ao);
+  float x=vH.x*vS/R,ph=atan(vH.y,vH.z); float up=.30-.26*x*x-(vS>0.?uBlink.x:uBlink.y)*.72,lo=-.545+.16*x*x; float ao=smoothstep(-.02,.40,up-ph)*mix(.55,1.,smoothstep(-.03,.16,ph-lo))*smoothstep(1.02,.70,abs(x)); c*=mix(vec3(.25,.16,.15),vec3(1),ao);
   // wet specular
-  vec3 Nw=hq(G*n),Vw=normalize(cameraPosition-vP); float nv=max(dot(Nw,Vw),.05); vec3 Rr=reflect(-Vw,Nw); float F=F_s1(.028,nv); float so=smoothstep(.0,.30,up-ph+.05)*mix(.3,1.,ao); c+=rigRad(vP,Rr,.004)*F*so*.9; for(int i=0;i<2;i++){ vec3 L=i==0?uKeyD:uFilD; vec3 H=normalize(L+Vw); float nl=sat(dot(Nw,L)); c+=(i==0?uKeyC*sa:uFilC*sb)*nl*F*min(D_ggx(sat(dot(Nw,H)),.035)*V_sm(nl,nv,.035),220.)*mix(.4,1.,ao); }
+  vec3 Nw=hq(G*n),Vw=normalize(cameraPosition-vP); float nv=max(dot(Nw,Vw),.05); vec3 Rr=reflect(-Vw,Nw); float F=F_s1(.028,nv); float so=smoothstep(.0,.30,up-ph+.05)*mix(.3,1.,ao); // Reflected strip of ringside lights, softened to the pixel footprint.
+  vec3 lamp = normalize(uKeyD + Vw);
+  float footprint = min(.20, length(fwidth(Nw)) * .42);
+  float radius = .084 + footprint;
+  float catchLight = exp(-sq(length(Nw-lamp)/radius)) * sq(.084/radius);
+  c += uKeyC * catchLight * (.32+.12*uEyeP.w) * so * sa;
+  c+=rigRad(vP,Rr,.007)*F*so*.62; for(int i=0;i<2;i++){ vec3 L=i==0?uKeyD:uFilD; vec3 H=normalize(L+Vw); float nl=sat(dot(Nw,L)); c+=(i==0?uKeyC*sa:uFilC*sb)*nl*F*min(D_ggx(sat(dot(Nw,H)),.035)*V_sm(nl,nv,.035),32.)*mix(.4,1.,ao); }
   o=vec4(haze(c,vP,cameraPosition),1.); }`;
 const LASH_V = `precision highp float; precision highp int; precision highp sampler2D; in vec3 position,aRoot; in vec4 aL; in float aId; uniform sampler2D tMorph; uniform vec4 uMo[8]; uniform vec4 uBlink; uniform vec3 uEyeC,cameraPosition; ${HB} out float vK; out vec3 vP;
 void main(){ vec3 p=position; for(int i=0;i<8;i++){ float w=uMo[i].y; if(w!=0.){ int id=int(aId+.5),k=int(uMo[i].x)*34; p+=texelFetch(tMorph,ivec2(id%1024,k+(id/1024)*2),0).xyz*w; } } float s=p.x>0.?1.:-1.,w=s>0.?uBlink.x:uBlink.y; vec3 c=vec3(uEyeC.x*s,uEyeC.yz),v=p-c; float a=aL.x*w,co=cos(a),si=sin(a); v=vec3(v.x,v.y*co+v.z*si,v.z*co-v.y*si); v*=1.+aL.y*w/max(length(v),1e-4); vP=hb(c+v); vK=aL.z; float d=length(cameraPosition-vP); if(d>5.) vP=hb(c); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;

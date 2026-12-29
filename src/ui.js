@@ -93,6 +93,7 @@ export class UI {
   }
 
   home(car) {
+    const f = this.app.face();
     const c = car
       ? car.champ
         ? `Champion, ${many(car.def, 'defence')}`
@@ -100,13 +101,15 @@ export class UI {
       : 'Seven fights to the title';
     this.show(
       'home',
-      `<div class="home"><h1>Lineal</h1><nav aria-label="Main menu">
-      <button type="button" data-a="setup" data-v="solo" data-f>Fight</button>
+      `<div class="home"><div class="mast">Championship boxing</div><h1>Lineal</h1><nav aria-label="Main menu">
+      <button type="button" data-a="setup" data-v="solo" data-f>Fight<small>Single bout</small></button>
       <button type="button" data-a="career">Career<small>${esc(c)}</small></button>
       <button type="button" data-a="train">Training camp<small>Learn the controls</small></button>
       <button type="button" data-a="setup" data-v="two">Two players<small>One keyboard or pads</small></button>
       <button type="button" data-a="setup" data-v="watch">Ringside<small>Watch a bout</small></button></nav>
-      <div class="links"><button type="button" data-a="controls">Controls</button><button type="button" data-a="settings">Settings</button><button type="button" data-a="about">Credits</button></div></div>`,
+      <div class="links"><button type="button" data-a="controls">Controls</button><button type="button" data-a="settings">Settings</button><button type="button" data-a="about">Credits</button></div></div>
+      <aside class="profile"><span>${esc(f.nick)}</span><strong>${esc(f.name)}</strong>
+      <div>${esc(f.from)}<b>${rec(f.rec)}</b></div></aside>`,
     );
   }
 
@@ -117,12 +120,12 @@ export class UI {
     const who =
       o.mode === 'solo' ? ['You', 'Opponent'] : o.mode === 'two' ? ['Player 1', 'Player 2'] : ['Red corner', 'Blue corner'];
     const card = (f, i) =>
-      `<button type="button" class="pick ${i ? 'b' : 'r'} ${o.act === i ? 'act' : ''}" data-a="side" data-v="${i}" aria-pressed="${o.act === i}"><span class="cn"></span><img src="${pic(f)}" alt=""><span class="ch">${who[i]}</span><span class="in"><h3>${esc(f.name)}</h3><p>${esc(f.nick)}</p><p>${rec(f.rec)}</p></span></button>`;
+      `<button type="button" class="pick ${i ? 'b' : 'r'} ${o.act === i ? 'act' : ''}" data-a="side" data-v="${i}" aria-pressed="${o.act === i}"><span class="cn"></span><img src="${pic(f)}" alt=""><span class="ch">${who[i]}</span><span class="in"><span class="alias">${esc(f.nick)}</span><h3>${esc(f.name)}</h3><p>${rec(f.rec)}</p><span class="stance">${esc(STY[f.style])} &nbsp; / &nbsp; ${f.southpaw ? 'Southpaw' : 'Orthodox'}</span></span></button>`;
     const seg = (key, vals, cur, lab) =>
       `<div class="opt"><span id="l-${key}">${lab}</span><div class="seg" role="group" aria-labelledby="l-${key}">${vals.map(([v, t]) => `<button type="button" data-a="opt" data-v="${key}:${v}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div></div>`;
     this.show(
       'setup',
-      `<div class="scr"><div class="wrap su"><div class="head"><button type="button" class="back" data-a="home">Menu</button><h2>${o.mode === 'solo' ? 'Pick the fight' : o.mode === 'two' ? 'Two players' : 'Ringside'}</h2></div>
+      `<div class="scr"><div class="wrap su"><div class="head"><button type="button" class="back" data-a="home">Menu</button><h2>${o.mode === 'solo' ? 'Fight card' : o.mode === 'two' ? 'Two players' : 'Ringside'}</h2></div>
       ${card(A, 0)}<div class="mid"><div class="cmp">${STATS.map(([k, n]) => `<b>${A.stats[k]}</b><i style="--v:${bar(A.stats[k])}"></i><span>${n}</span><i class="b" style="--v:${bar(B.stats[k])}"></i><b>${B.stats[k]}</b>`).join('')}</div>
       ${
         o.mode === 'two'
@@ -715,17 +718,17 @@ export class UI {
 const bar = v => clamp((v - 50) / 50).toFixed(3);
 
 const ADVICE = {
-  cut: 'That eye is cut. Keep the glove high on that side and box.',
-  down: 'You went down. Clear your head, stay behind the jab and move.',
-  had: 'He was down. Do not chase it, the finish will come behind the jab.',
-  blow: 'You are blowing hard. Pick your punches and let your legs recover.',
-  low: 'He is living at your body. Low guard, and make him pay for coming in.',
-  easy: 'He is finding you too easily. Guard up, then slip and counter.',
-  air: 'Too much air. Step in behind the jab before you let the right hand go.',
-  dig: 'His body is gone. Keep digging downstairs and his hands will drop.',
-  jab: 'Where is the jab? It sets up everything else.',
-  win: 'You are winning it. Same again, and keep your hands home after you punch.',
-  close: 'Close round. Finish your combinations and be last.',
+  cut: "Keep that glove up by the cut. Let me take care of the rest.",
+  down: "You're back up. Breathe. Give me the jab and move.",
+  had: "You put him down once. Don't rush it now. Set it up again.",
+  blow: "Deep breath. Pick your spots. Get your legs back.",
+  low: "He's going downstairs. Tuck your elbows in and answer him.",
+  easy: "You're too easy to find. Slip, then come right back.",
+  air: "You're reaching. Step in with that jab first.",
+  dig: "Stay on the body. I want those hands coming down.",
+  jab: "Where's my jab? Everything starts with that jab.",
+  win: "Good round. Bring those hands home after you throw.",
+  close: "This one's close. Get the last punch in there.",
 };
 function advice(G, i) {
   // one honest observation from the round just boxed: a key into ADVICE, and the trainer's recorded line

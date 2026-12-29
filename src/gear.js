@@ -24,8 +24,11 @@ void main(){ vec4 nm=texture(tNorm,vUv); vec3 k=texture(tCol,vUv).rgb; k/=max(k.
   { vec2 q=vec2((vL.x+46.)/90.,(vL.y-62.)/22.5); if(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.&&vL.z>10.) pr=texture(tLogo,q).r; }
 #endif
   vec3 c=uC0*k.r+uC1*k.g+uC2*k.b; c=mix(c,uC2,pr); float lum=dot(c,vec3(.33)); float n1=vnoise(vL*.045),n2=vnoise(vL*.22); c*=.90+.18*n1; float wear=smoothstep(.55,.85,n2*.6+(1.-mi.z)*.5)*uDirt.x; c=mix(c,c*.55+vec3(.02),wear*.5); c=mix(c,vec3(.17,.008,.007)*(.6+.6*n2),uDirt.y*smoothstep(.62-uDirt.y*.35,.80,n1*.65+n2*.45)); c*=mix(.45,1.,nm.b);
-  s.alb=c; s.rough=clamp(uP.x+(.5-mi.z)*.10+k.b*.16-uDirt.z*.14-pr*.05,.12,.95); s.f0=vec3(uP.y); s.ao=nm.b; s.cloth=k.b*.4; vec3 col=shadeStd(s); 
-  { float r2=.24,nv=max(dot(s.N,s.V),.03); vec2 b=envBRDF(nv,r2); vec3 R=reflect(-s.V,normalize(mix(Ng,s.N,.55))); col+=rigRad(vP,R,r2*r2)*(.035*b.x+b.y)*(.14+uDirt.z*.5)*(1.-k.b)*specAO(nv,nm.b,.03); }  // clear finish on leather
+  // Fine leather grain and polish broken by wrinkles at the seams.
+  float grain=mi.z-.5, ridge=1.-nm.b;
+  c*=1.+grain*.16-ridge*.13;
+  s.alb=c; s.rough=clamp(uP.x+ridge*.10-grain*.18+k.b*.16-uDirt.z*.14-pr*.05,.12,.95); s.f0=vec3(uP.y); s.ao=nm.b; s.cloth=k.b*.4; vec3 col=shadeStd(s);
+  { float r2=.24,nv=max(dot(s.N,s.V),.03); vec2 b=envBRDF(nv,r2); vec3 R=reflect(-s.V,normalize(mix(Ng,s.N,.55))); col+=rigRad(vP,R,r2*r2)*(.035*b.x+b.y)*(.22+uDirt.z*.5)*(1.-k.b)*specAO(nv,nm.b,.03); }  // clear finish on leather
   o=vec4(haze(col,vP,cameraPosition),1.); }`;
 const CLOTH_V = `precision highp float; in vec3 position,normal; in vec4 aC; in vec2 aR; uniform mat4 viewMatrix,projectionMatrix; out vec3 vP,vN; out vec4 vC; out vec2 vA; void main(){ vP=position; vN=normal; vC=aC; vA=aR; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`;
 const CLOTH_F =
@@ -41,6 +44,13 @@ void main(){ vec4 vC=vC; vC.x=fract(atan(vA.x,vA.y)/6.2831853); Surf s; s.P=vP; 
     vec4 b=band(vC.x,.5+vC.y*.5); float rib=sin(vC.x*6.2831853*150.)*sat(1.6-length(cameraPosition-vP)*.35); nn.x=rib*.16*(1.-b.a*.75); nn.y=(smoothstep(.0,.05,vC.y)-smoothstep(1.,.95,vC.y)-0.)*0.; c=mix(uC1*(.86+.14*rib*(1.-b.a)),b.rgb,b.a); float e=min(vC.y,1.-vC.y); c=mix(uC2,c,smoothstep(.045,.065,e)); c*=mix(.55,1.,smoothstep(0.,.05,e)); rough=.62; }
   else { float hem=vC.y,sd=abs(vC.z); float st=smoothstep(uSt.x+.0015,uSt.x,sd); float edge=smoothstep(uSt.y+.0012,uSt.y,hem); float pipe=max(smoothstep(.0055,.0035,abs(sd-uSt.x-.006)),smoothstep(.0050,.0030,abs(hem-uSt.y-.007))*step(uSt.x,sd)); c=mix(uC0,uC1,max(st,edge)); c=mix(c,uC2,pipe*uSt.z); vec4 b=band(vC.x,clamp((hem-.03)/.40,0.,1.)*.5); if(hem<.43)c=mix(c,b.rgb,b.a);
     vec2 cd=normalize(vA),ct=vec2(cd.y,-cd.x); float hv=hem*3.4; float f=vnoise(vec3(cd*7.3,hv)),f2=vnoise(vec3(cd*17.5,hem*7.)); float g=vnoise(vec3((cd+ct*.027)*7.3,hv))-f; nn.x-=g*2.1+(f2-.5)*.22; nn.y+=(vnoise(vec3(cd*3.2,hem*22.))-.5)*.26; c*=.90+.16*f; float sm=smoothstep(.0016,.0006,abs(hem-.012))*(step(.5,fract(vC.x*330.))); c*=1.-.35*sm; }
+  // Follow the cloth coordinates through the seam. The warp runs
+  // vertically down the trunks and bunches up on the elastic band.
+  vec2 weaveUV = vec2(vC.x*11., vC.y*(vC.w>.5 ? .9 : 10.));
+  vec3 thread = textureGrad(tWeave,weaveUV,ux*vec2(1.75,vC.w>.5?.9:10.),uy*vec2(1.75,vC.w>.5?.9:10.)).rgb;
+  nn += (thread.xy*2.-1.)*.36;
+  rough += (.79-thread.b)*.19;
+  c *= .84+.20*thread.b;
   s.N=normalize(N+T*nn.x+Bt*nn.y); c=mix(c,c*.52,uDirt.z*.55); float n=vnoise(vec3(normalize(vA)*6.,vC.y*24.)); c=mix(c,vec3(.20,.010,.008),uDirt.y*smoothstep(.60,.78,n)); s.alb=c*inner; s.rough=rough-uDirt.z*.08; s.f0=mix(vec3(.045),min(c*.8+.03,vec3(.36)),uSt.w*.42); s.ao=mix(.62,1.,smoothstep(-.2,.5,dot(N,vec3(0,0,1))*0.+.5))*inner; s.cloth=.9; vec3 col=shadeStd(s);
   // satin: second lobe stretched across the warp
   { float nv=max(dot(s.N,s.V),.04); vec3 h=normalize(uKeyD+s.V); float th=dot(T,h),bh=dot(Bt,h),nh=sat(dot(s.N,h)); float ax=.42,ay=.17; float d=th*th/(ax*ax)+bh*bh/(ay*ay)+nh*nh; float D=1./(PI*ax*ay*d*d); col+=uKeyC*shKey(vP,N)*sat(dot(s.N,uKeyD))*D*.20*(s.f0*.9+c*.12)*uSt.w*inner/(nv+.35); vec3 R=reflect(-s.V,s.N); col+=rigRad(vP,R,.13)*(c*.55+.010)*.30*uSt.w*inner; }

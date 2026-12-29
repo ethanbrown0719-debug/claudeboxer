@@ -58,7 +58,7 @@ export class Audio {
     this.want = null;
     this.reset();
     this.credits =
-      'Punches, crowds, the bell and the ropes are cut from public domain (CC0) recordings on Freesound. The score is original, played with the FluidR3 GM instruments. The announcer, referee, trainer and commentators are synthetic voices made with Kokoro.';
+      'Punches, crowds, the bell and the ropes are cut from public domain (CC0) recordings on Freesound. The score is original, played with the FluidR3 GM instruments. The announcer, referee, trainer and commentators are synthetic voices created with OpenAI Sound and mixed with FFmpeg.';
     this.loading = this.load();
   }
 
@@ -792,7 +792,7 @@ export class Audio {
     // short, specific shouts from your own corner
     if (G.solo < 0) return;
     this.shoutT -= dt;
-    if (this.shoutT > 0 || this.talkEnd > this.now) return;
+    if (this.shoutT > 0 || this.talkEnd > this.now || this.booth.end > this.now || this.booth.next) return;
     const me = G.f[G.solo],
       op = G.f[1 - G.solo],
       d = me.rd;
@@ -831,6 +831,9 @@ class Booth {
     this.quiet = 0;
     this.blk = 0;
     this.wh = 0;
+    this.lastScorer = -1;
+    this.lastScoreAt = -Infinity;
+    this.insights = new Set();
     this.said = {};
     this.hold = 0;
   }
@@ -858,13 +861,16 @@ class Booth {
   say(k, pri, delay = 0.12, then = null) {
     const au = this.au;
     if (!au.talkOn || !au.ok || !au.B.talk) return false;
-    const now = au.now,
-      id = this.pick(k);
+    const now = au.now;
+    // Keep routine observations clear of the referee and corner. Only
+    // major changes in the bout warrant cutting the other speaker off.
+    if (pri < 4 && (this.end > now || au.talkEnd > now + delay)) return false;
+    const id = this.pick(k);
     if (!id) return false;
     if (this.end > now && pri <= this.pri) return false;
     if (this.cur && this.end > now) au.drop(this.cur, 0.06);
     const expert = k[0] === 'a';
-    this.cur = au.shot('talk', TALK[id], { bus: 'talk', g: expert ? 0.9 : 1, pan: expert ? 0.14 : -0.12, when: delay });
+    this.cur = au.shot('talk', TALK[id], { bus: 'talk', g: expert ? .98 : 1, pan: expert ? .055 : -.055, when: delay });
     this.end = now + delay + TALK[id][1];
     this.pri = pri;
     this.quiet = 0;
@@ -887,6 +893,9 @@ class Booth {
           on = e.on.i,
           sp = e.by.mo.m < 0,
           idle = this.quiet;
+        const answer = this.lastScorer === on && this.au.now - this.lastScoreAt < 1.5;
+        this.lastScorer = by;
+        this.lastScoreAt = this.au.now;
         if (e.kd) return;
         if (e.rock) {
           this.say(this.either(this.name(G, on, 'hurt'), 'c.hurt', 0.45), 5, 0.22, r.chance(0.6) ? ['a.hurt', 4] : null);
@@ -925,7 +934,18 @@ class Booth {
         else if (e.type.includes('hook')) k = side(e.type === 'lhook') === 'left' ? 'c.lhook' : 'c.rhook';
         else k = `c.${side(false)}`;
         if (e.str > 0.85) k = this.either(this.name(G, by, 'land'), k, 0.3);
-        this.say(k, e.str > 0.9 ? 2 : 1, 0.16, then && r.chance(0.34) ? [then, 1] : null);
+        // Read only completed scoring events. Reserve each observation
+        // once per round and never queue it behind an unrelated call.
+        const rd = e.by.rd;
+        let note;
+        if (e.by.roundDowns && e.str > .88) note = 'a.rally';
+        else if (e.where !== 'head' && rd.bL >= 6) note = 'a.downstairs';
+        else if (e.type === 'jab' && rd.jL >= 5 && rd.jL * 2 >= rd.landed) note = 'a.repeat';
+        else if (answer && e.str > .64) note = 'a.answer';
+        if (note && this.insights.has(note)) note = null;
+        const reply = note || (then && r.chance(.34) ? then : null);
+        if (this.say(k, e.str > .9 ? 2 : 1, .16, reply ? [reply, 1] : null) && note)
+          this.insights.add(note);
         break;
       }
       case 'block':
@@ -967,7 +987,7 @@ class Booth {
           const b = G.belt ?? -1;
           if (e.win >= 0)
             this.say(
-              b >= 0 ? (b === e.win ? 'c.still' : 'c.new') : this.name(G, e.win, 'win') || 'c.still',
+              b >= 0 ? (b === e.win ? 'c.still' : 'c.new') : this.name(G, e.win, 'win') || 'c.win',
               5,
               2.3,
               b >= 0 && b !== e.win ? ['a.new', 2] : null,
@@ -984,6 +1004,11 @@ class Booth {
   phase(p, G) {
     if (p === 'intro') this.stop(0.2);
     if (p === 'fight') {
+      if (this.round !== G.bout.round) {
+        this.insights.clear();
+        this.round = G.bout.round;
+      }
+      this.lastScorer = -1;
       this.said.t = 0;
       this.quiet = 2;
       if (G.bout.round === 1) this.hold = 1.6;
@@ -1045,6 +1070,14 @@ class Booth {
       if (Math.max(f.sw.L, f.sw.R) > 0.62 && !s[`s${i}`]) {
         s[`s${i}`] = 1;
         this.say('a.swell', 1, 0);
+        return;
+      }
+    }
+    if (B.clock < 30 && B.clock > 12 && !this.insights.has('a.tight')) {
+      const [a,b] = G.f.map(f => f.rd);
+      if (a.kd === b.kd && a.landed + b.landed >= 14 && Math.abs(a.landed-b.landed) <= 2 &&
+          Math.abs(a.dmg-b.dmg) < 7 && this.say('a.tight', 1, 0)) {
+        this.insights.add('a.tight');
         return;
       }
     }
