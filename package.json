@@ -1,0 +1,12 @@
+{
+  "name": "claudeboxer",
+  "version": "1.0.0",
+  "description": "Lineal, a realistic 3D boxing game for the browser",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node tools/test/saves.mjs && node tools/test/falls.mjs 60 && node tools/test/fights.mjs 3 6",
+    "test:page": "node tools/test/controls.mjs && node tools/test/knockout.mjs"
+  }
+}

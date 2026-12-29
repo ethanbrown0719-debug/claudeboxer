@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lineal boxing</title>
+<meta name="claude:search" content="Lineal is a realistic 3D boxing game that runs in the browser. Pick one of eight fictional boxers, fight single bouts, climb a career ladder to the lineal title, learn in a training camp, share a keyboard with a friend or watch the computer fight. Play with a keyboard, a touchscreen or a gamepad. It looks like a televised title fight: a lit ring in a dark, packed arena, with a referee, a crowd, sweat, swelling and slow-motion knockouts. A boxing simulation, fight game or sports game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0a0b">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="c" tabindex="-1" aria-label="The boxing ring"></canvas>
+<div id="scrim" hidden></div>
+<div id="touch" hidden></div>
+<div id="hud" hidden>
+  <div class="bars">
+    <section class="side red" aria-label="Red corner">
+      <h2></h2>
+      <div class="bar hd" title="Head"><i class="lag"></i><i class="v"></i></div>
+      <div class="bar bd" title="Body"><i class="v"></i></div>
+      <div class="bar st" title="Stamina"><i class="cap"></i><i class="v"></i></div>
+      <p class="call" aria-live="off"></p>
+    </section>
+    <div class="clock"><span class="rd"></span><b class="ck">0:00</b><button class="pz" type="button" data-a="pause" aria-label="Pause"><i></i><i></i></button></div>
+    <section class="side blue" aria-label="Blue corner">
+      <h2></h2>
+      <div class="bar hd" title="Head"><i class="lag"></i><i class="v"></i></div>
+      <div class="bar bd" title="Body"><i class="v"></i></div>
+      <div class="bar st" title="Stamina"><i class="cap"></i><i class="v"></i></div>
+      <p class="call" aria-live="off"></p>
+    </section>
+  </div>
+  <div id="card" aria-live="polite"></div>
+  <div id="count"><b></b><div class="up" hidden><span></span><div class="will"><i></i></div></div></div>
+  <div id="lesson" hidden></div>
+  <div id="third" hidden></div>
+  <div id="rep" hidden><b>Replay</b><button type="button" data-a="skip">Skip</button></div>
+</div>
+<main id="layer"></main>
+<div id="boot">
+  <picture><source media="(orientation:portrait)" srcset="./assets/ui/hero-tall.jpg"><img src="./assets/ui/hero.jpg" alt="" id="hero"></picture>
+  <div class="bt">
+    <h1>Lineal</h1>
+    <p id="bootmsg">Loading the arena</p>
+    <div class="pr"><i id="bootbar"></i></div>
+    <button type="button" id="enter" class="btn go" hidden>Enter the arena</button>
+  </div>
+</div>
+<noscript><p class="ns">Lineal needs JavaScript and WebGL 2 to run.</p></noscript>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
