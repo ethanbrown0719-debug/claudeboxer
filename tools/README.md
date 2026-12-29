@@ -4,6 +4,7 @@
 |---|---|
 | `node tools/serve.mjs [port]` | Serves the game on this computer. |
 | `node tools/test/presentation.mjs` | Checks fighter geometry, dialogue selection and voice cue coverage. |
+| `node tools/test/arm-view.mjs` | Checks glove centers, arm lengths, close-range strikes and slow-motion replays in both stances. |
 | `node tools/test/saves.mjs` | Saved progress, against a stand-in account. |
 | `node tools/test/falls.mjs [falls] [seed]` | Drops boxers and checks that no body ends up in an impossible shape. |
 | `node tools/test/fights.mjs [bouts] [rounds] [seed]` | Computer against computer, to see how bouts end. |

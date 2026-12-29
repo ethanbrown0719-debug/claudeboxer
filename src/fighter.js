@@ -1,5 +1,6 @@
 // A complete boxer: body, face, hair, gear, damage and wetness, driven by a Motion (or a ragdoll)
 import { THREE, clamp, lerp, smooth, damp, noise1, Rng } from './core.js';
+import { ArmView } from './arm-view.js';
 import { sculptSurface } from './sculpt.js';
 import { SkinSet, skinMat } from './body.js';
 import { BODY_DV } from './skin.js';
@@ -33,6 +34,7 @@ export class Fighter {
     this.set = set;
     this.sh = sh;
     this.skel = new Skeleton(sh.heads, look.k);
+    this.armView = new ArmView(this.skel);
     this.k = look.k;
     this.grp = new THREE.Group();
     this.shg = new THREE.Group();
@@ -47,7 +49,7 @@ export class Fighter {
       uCapSelf: { value: 0 },
       uFlex: { value: 0 },
       uWet: { value: new V4(0.12, 0.4, 0.05, 0.1) },
-      uSk: { value: new V4(1.08, 0.56, 0.90, 1.07) },
+      uSk: { value: new V4(1.17, 0.63, 0.92, 1.15) },
     });
     const mh = skinMat(gfx, A, set, 'head', S),
       mb = skinMat(gfx, A, set, 'body', S);
@@ -109,7 +111,20 @@ export class Fighter {
     return this.mo.head(o, up);
   }
   capsules() {
-    return (this.caps = this.mo.capsules());
+    const original = this.mo.capsules();
+    const view = this.drawPose;
+    if (!view || view === this.skel) return (this.caps = original);
+    // Only occlusion and projected shadows use the visual capsules.
+    const caps = this.shadeCaps ??= original.map(c => ({ ...c }));
+    for (let i = 0; i < 2; i++) {
+      const u = i ? 15 : 7;
+      for (let j = 0; j < 2; j++) {
+        const c = caps[i * 2 + j];
+        c.a = view.pw[u + j];
+        c.b = view.pw[u + j + 1];
+      }
+    }
+    return (this.caps = caps);
   }
   setCaps(list) {
     const CP = this.shared.uCaps.value;
@@ -125,8 +140,11 @@ export class Fighter {
   expr(o, k = 1) {
     for (const n in o) this.ex[n] = Math.max(this.ex[n] || 0, o[n] * k);
   }
-  sync(dt, opp) {
-    this.gear.update(dt);
+  sync(dt, opp, replayAngles) {
+    const pose = this.drawPose = this.armView.update(this.mo, replayAngles);
+    this.shared.uBone.value = pose.uni;
+    this.shared.uPec.value = pose.pec;
+    this.gear.update(dt, pose);
     const m = this.mo,
       S = this.shared,
       t = m.t;
@@ -183,7 +201,7 @@ export class Fighter {
       else M[i].set(0, 0, 0, 0);
     }
     this.face.jaw.value.x = E.jaw || 0;
-    const lid = 0.16 + this.ko * 0.72 + tired * 0.06;
+    const lid = 0.19 + this.ko * 0.72 + tired * 0.06;
     bl = Math.max(bl, this.pain * 0.85);
     S.uBlink.value.set(clamp(lerp(lid, 1, bl) + this.swell.L * 0.62), clamp(lerp(lid, 1, bl) + this.swell.R * 0.62), 0, 0);
     let vergence = 0, gx = 0,
@@ -207,7 +225,7 @@ export class Fighter {
     this.gz[0] = damp(this.gz[0], gx + sac, 24, dt);
     this.gz[1] = damp(this.gz[1], gy, 24, dt);
     this.face.eye.uGaze.value.set(this.gz[0] - vergence, this.gz[1], this.gz[0] + vergence, this.gz[1]);
-    this.face.eye.uEyeP.value.set(.395 + .015 * breath, .05 + tired * .16, 0, this.sweat);
+    this.face.eye.uEyeP.value.set(.445 + .015 * breath, .05 + tired * .16, 0, this.sweat);
     const s = this.sweat;
     S.uWet.value.set(clamp(s * 0.85), 0.35 + s * 0.35, clamp(s * 0.62 - 0.04), this.flush);
     this.gear.trunks.dirt.value.z = clamp(s * 0.9 - 0.2);

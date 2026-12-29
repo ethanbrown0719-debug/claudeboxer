@@ -110,7 +110,7 @@ export class Game {
     this.f = [A, Z];
     this.ar.clearDecals();
     this.fx.clear();
-    this.rec = new Recorder([a.skel, b.skel, this.refV.skel]);
+    this.rec = new Recorder([a.skel, b.skel, this.refV.skel], [a, b]);
     this.ar.jumbo({});
     this.reGear = true;
     for (const v of this.v) {
@@ -911,8 +911,8 @@ export class Game {
         this.reGear = false;
         for (const v of this.v) for (let i = 0; i < 12; i++) v.gear.update(1 / 60);
       }
-      a.sync(sd, b);
-      b.sync(sd, a);
+      a.sync(sd, b, this.rep ? this.rec.angles[0] : undefined);
+      b.sync(sd, a, this.rep ? this.rec.angles[1] : undefined);
       this.refV.lookAt = B0.down ? this.v[B0.down.i].headPos() : a.headPos();
       this.refV.sync(sd);
       this.synced = true;
@@ -1011,12 +1011,14 @@ export class Game {
   }
 }
 const r0 = a => a;
-class Recorder {
+export class Recorder {
   // rolling pose history for replays: 60 Hz, 9 s
-  constructor(S) {
+  constructor(S, fighters) {
     this.S = S;
+    this.fighters = fighters;
+    this.angles = fighters.map(() => new Float32Array(2));
     this.cap = 540;
-    this.w = 24 * 7 * S.length;
+    this.w = 24 * 7 * S.length + 2 * fighters.length;
     this.d = new Float32Array(this.cap * this.w);
     this.n = 0;
     this.t = 0;
@@ -1040,6 +1042,10 @@ class Recorder {
         this.d[i++] = p[1];
         this.d[i++] = p[2];
       }
+    for (const fighter of this.fighters) {
+      fighter.armView.sample(fighter.mo, this.d, i);
+      i += 2;
+    }
     this.n++;
   }
   hold(a, b) {
@@ -1106,6 +1112,8 @@ class Recorder {
       }
       s.pack();
     }
+    for (const pair of this.angles)
+      for (let j = 0; j < 2; j++, i++) pair[j] = d[a + i] + wrap(d[b + i] - d[a + i]) * t;
   }
 }
 void POSE;

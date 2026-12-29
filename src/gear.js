@@ -310,9 +310,8 @@ export class Gear {
     this.trunks.mat.uniforms.uDirt = this.trunks.dirt;
     this._m = new THREE.Matrix4();
   }
-  update(dt) {
-    const S = this.skel,
-      k = S.k;
+  update(dt, S = this.skel) {
+    const k = S.k;
     for (let i = 0; i < 2; i++) {
       const b = i ? 17 : 9,
         R = S.Rw[b],
